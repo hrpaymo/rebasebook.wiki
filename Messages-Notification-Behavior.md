@@ -2,9 +2,16 @@ When messages are sent and seen, they are a variety of notification behaviors. T
 
 ### Messages sent to a user
 * Send a message to a user
-  *
+  * 
 * User clicks the badge and a window drops down
-  * Given the users.id, join
+  * Given the users.id,
+    * select ...
+    * from users u
+    * join chats c on (u.id=c.user_1 or u.id=c.user_2)
+    * join messages m on (c.id = m.chat_id)
+    * join users author on (m.author_id = author.id)
+    * join notifications_messages nm on (m.id = nm.message_id)
+    * join notifications n on (nm.notification_id = n.id)
 * User clicks on a message in the drop-down
   *
 
