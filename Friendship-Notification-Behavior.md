@@ -2,20 +2,46 @@ Friendships have 4 states: requested, accepted, blocked and ignored. These state
 
 ### Requests made to a user
 * Request made
-  * Given the user id, insert into notifications table and get the created id.
-  * Given the notification.id and the users_friendships.id (for request), insert into notifications_friendships
+  * Given the requested friend's id (f_id)
+  * Begin transaction
+    * select n.id, friendships_id from notifications n join notifications_friendships nf on (n.id=nf.notifications_id)
+    * if empty set
+      * select uf.id uf_id from users_friendships uf where uf.user_id_to=id;
+      * insert into notifications (user_id) values (user.id) returning id;
+      * insert into notifications_friendships (notification_id, friendships_id) values (id, uf_id);
+  * End transaction
 * User clicks the notification badge and a window drops down
-  * Given the user id, join users_friendships.user_id_to = notifications.user_id join notifications.id = notifications_friendships.notification_id and mark all seen as true where users_friendships.state is not block or ignore.
-  * Send 5 most recent notifications to socket where users_friendships.state is not block or ignore
-  * Clear badge
+  * Given the user.id of the friend being requested
+  * Begin transaction
+    * select u.first_name, u.last_name, u.username, u.id users_id, n.id notifications_id
+    * from users u
+    * join users_friendships uf on (u.id=uf.user_id_to)
+    * join notifications_friendships nf on (uf.id=nf.friendships_id)
+    * join notifications n on (n.id=nf.notifications_id)
+    * where uf.state not in ('block', 'ignore')
+    * order by uf.created_at desc
+    * limit 5;
+    * update notifications set seen=true where notifications in notifications_id;
+  * End transaction
+  * Set badge value to 0
 * User accepts a friendship request
   * No-Op
 * User blocks or ignores a friendship request
-  * No-Op
+  * No-Op (__Or should we update the state of the friendship here??__)
 
 ### Requests made from a user
 * User clicks the notification badge and a window drops down - user sees accepted requests
-  * Given the user id, join users_friendships.user_id_from = notifications.user_id join notifications.id = notifications_friendships.notification_id and mark all seen as true
-  * Send 5 most recent notifications to socket
-  * Clear badge
-
+  * Given the user_id that made the request
+  * Begin transaction
+    * select notifications.id notifications_id, u_to.first_name, u_to.last_name, u_to.id user_id, u_to.username, uf.state
+    * from users u_from
+    * join users_friendships uf on (u_from.id=uf.user_id_from)
+    * join users u_to on (uf.user_id_to=u_to.id)
+    * join notifications_friendships nf on (uf.id=nf.friendships_id)
+    * join notifications n on (n.id=nf.notifications_id)
+    * where uf.state in ('accepted','pending')
+    * order by uf.created_at desc
+    * limit 5;
+    * update notifications set seen=true where notifications in id;
+  * End transaction
+  * Set badge value to 0
