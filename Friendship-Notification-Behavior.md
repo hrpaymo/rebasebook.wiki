@@ -6,7 +6,7 @@ Friendships have 4 states: requested, accepted, blocked and ignored. These state
   * Begin transaction
     * select n.id, friendships_id from notifications n join notifications_friendships nf on (n.id=nf.notifications_id)
     * if empty set
-      * select uf.id uf_id from users_friendships uf where uf.user_id_to=id;
+      * select uf.id uf_id from users_friendships uf where uf.user_id_to=f_id;
       * insert into notifications (user_id) values (user.id) returning id;
       * insert into notifications_friendships (notification_id, friendships_id) values (id, uf_id);
   * End transaction
@@ -29,7 +29,7 @@ Friendships have 4 states: requested, accepted, blocked and ignored. These state
 * User blocks or ignores a friendship request
   * No-Op (__Or should we update the state of the friendship here??__)
 
-### Requests made from a user
+### Requests made by a user
 * User clicks the notification badge and a window drops down - user sees accepted requests
   * Given the user_id that made the request
   * Begin transaction
