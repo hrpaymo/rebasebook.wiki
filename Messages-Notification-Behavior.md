@@ -12,6 +12,8 @@ When messages are sent and seen, they are a variety of notification behaviors. T
     * join users author on (m.author_id = author.id)
     * join notifications_messages nm on (m.id = nm.message_id)
     * join notifications n on (nm.notification_id = n.id)
+    * where u.id <> author.id
+    * __get 5 most recent chats, not 5 most recent messages__
 * User clicks on a message in the drop-down
   *
 
